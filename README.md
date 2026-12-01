@@ -1,13 +1,111 @@
 # visualizador
 
-Visualizador de imagens simples feito com Python e PySide6.
+Visualizador de imagens leve para Linux, feito com **Python** e **PySide6 (Qt)**, com navegação por teclado no estilo **vi**.
+
+Ao abrir, você escolhe uma pasta e o programa mostra uma lista com miniaturas ao lado da imagem selecionada. Dá pra navegar só com `j`/`k`, filtrar por nome, dar zoom e girar, sem encostar no mouse.
+
+## Funcionalidades
+
+- **Seletor de pasta** ao iniciar (ou passe a pasta/arquivo pela linha de comando)
+- **Lista lateral com miniaturas**, carregadas aos poucos para não travar em pastas grandes
+- **Filtro por nome** em tempo real
+- **Zoom** com a roda do mouse ou teclado, e arrastar para mover a imagem
+- **Ajustar à janela** ou **tamanho real**, com alternância por duplo clique
+- **Girar** em passos de 90°
+- **Tela cheia** com a lista oculta
+- Respeita a **orientação EXIF** das fotos
+- Barra de status com posição, nome, dimensões e tamanho do arquivo
+- Detecta automaticamente os formatos suportados pelo Qt (PNG, JPEG, GIF, BMP, WebP, TIFF, ICO...)
+
+## Instalação
+
+Requer [uv](https://docs.astral.sh/uv/) (no Arch: `sudo pacman -S uv`).
+
+```bash
+git clone https://github.com/MOBSAD/visualizador.git
+cd visualizador
+uv tool install .
+```
+
+O comando `visualizador` fica disponível no terminal (garanta que `~/.local/bin` está no seu `PATH`).
+
+Para só testar sem instalar:
+
+```bash
+uv run visualizador
+```
+
+> No Arch, se o Qt reclamar do plugin `xcb`, instale `xcb-util-cursor`.
 
 ## Uso
 
-    uv run visualizador caminho/da/imagem.png
+```bash
+visualizador                  # abre o seletor de pasta
+visualizador ~/Imagens        # abre uma pasta
+visualizador ~/Imagens/a.png  # abre a pasta com a.png já selecionada
+```
 
 ## Atalhos
 
-- `L` / `→`: próxima imagem
-- `H` / `←`: imagem anterior
-- `Q`: sair
+### Navegação
+
+| Tecla | Ação |
+|-------|------|
+| `j` / `l` / `→` | Próxima imagem |
+| `k` / `h` / `←` | Imagem anterior |
+| `gg` | Primeira imagem |
+| `G` (Shift+g) | Última imagem |
+| `/` | Filtrar por nome (`Enter` ou `Esc` volta para a lista) |
+| `o` / `Ctrl+O` | Escolher outra pasta |
+
+### Visualização
+
+| Tecla | Ação |
+|-------|------|
+| `+` / `=` | Aumentar zoom |
+| `-` | Diminuir zoom |
+| `0` | Ajustar à janela |
+| `1` | Tamanho real (100%) |
+| `r` | Girar 90° |
+| `f` / `F11` | Alternar tela cheia |
+| `b` | Mostrar/ocultar a lista |
+| `Esc` | Sair da tela cheia / sair do filtro |
+| `q` | Sair |
+
+### Mouse
+
+- **Roda:** zoom
+- **Arrastar:** mover a imagem
+- **Duplo clique:** alterna entre ajustar à janela e tamanho real
+
+## Desenvolvimento
+
+```bash
+git clone https://github.com/MOBSAD/visualizador.git
+cd visualizador
+uv sync
+uv run visualizador
+```
+
+Para instalar em modo editável, onde as alterações valem na hora:
+
+```bash
+uv tool install --editable .
+```
+
+Estrutura:
+
+```
+src/visualizador/__init__.py   # toda a aplicação
+pyproject.toml                 # dependências e comando `visualizador`
+```
+
+## Limitações e ideias futuras
+
+- GIFs animados aparecem como imagem estática
+- Busca apenas na pasta escolhida, sem subpastas
+- Ideias: apresentação de slides, copiar caminho, excluir para a lixeira, ordenar por data/tamanho, tema claro
+
+## Licença
+
+Distribuído sob a licença [MIT](LICENSE).

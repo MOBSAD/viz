@@ -1,4 +1,6 @@
 [project]
+license = "MIT"
+license-files = ["LICENSE"]
 name = "visualizador"
 version = "0.1.0"
 description = "Add your description here"
