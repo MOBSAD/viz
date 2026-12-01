@@ -1,6 +1,13 @@
 from pathlib import Path
 
-from PySide6.QtCore import QSettings, QSize, QStandardPaths, Qt, QTimer
+from PySide6.QtCore import (
+    QFileSystemWatcher,
+    QSettings,
+    QSize,
+    QStandardPaths,
+    Qt,
+    QTimer,
+)
 from PySide6.QtGui import (
     QAction,
     QActionGroup,
@@ -150,6 +157,26 @@ class Janela(QMainWindow):
         self.visor.animacao_mudou.connect(self.ao_animacao_mudou)
 
         self.statusBar().addPermanentWidget(self.botao_animacao)
+
+        # só a janela aceita soltar arquivos; os filhos repassam o evento
+        for widget in (
+            self.visor,
+            self.visor.viewport(),
+            self.lista,
+            self.lista.viewport(),
+            self.filtro,
+        ):
+            widget.setAcceptDrops(False)
+        self.setAcceptDrops(True)
+
+        # observa a pasta aberta e atualiza a lista quando algo muda
+        self.vigia = QFileSystemWatcher(self)
+        self.timer_atualizar = QTimer(self)
+        self.timer_atualizar.setSingleShot(True)
+        self.timer_atualizar.setInterval(400)
+        self.timer_atualizar.timeout.connect(self.atualizar_pasta)
+        self.vigia.directoryChanged.connect(
+            lambda _: self.timer_atualizar.start())
 
         self._criar_acoes()
         self._criar_menus()
@@ -435,6 +462,61 @@ class Janela(QMainWindow):
         QApplication.clipboard().setPixmap(pixmap)
         self.statusBar().showMessage("Imagem copiada", 4000)
 
+    # ---------- arrastar e soltar ----------
+    def dragEnterEvent(self, evento):
+        if evento.mimeData().hasUrls():
+            evento.acceptProposedAction()
+
+    def dropEvent(self, evento):
+        for url in evento.mimeData().urls():
+            if not url.isLocalFile():
+                continue
+            alvo = Path(url.toLocalFile())
+            if alvo.is_dir():
+                self.abrir_pasta(alvo)
+                break
+            if alvo.is_file() and alvo.suffix.lower() in self.extensoes:
+                self.abrir_pasta(alvo.parent, selecionar=alvo)
+                break
+        else:
+            self.statusBar().showMessage(
+                "Solte uma pasta ou uma imagem aqui", 4000)
+        evento.acceptProposedAction()
+
+    # ---------- atualização automática ----------
+    def atualizar_pasta(self):
+        if self.pasta is None:
+            return
+        if not self.pasta.is_dir():
+            self.statusBar().showMessage("A pasta não existe mais (Ctrl+O)")
+            return
+        try:
+            agora = {
+                p
+                for p in self.pasta.iterdir()
+                if p.is_file() and p.suffix.lower() in self.extensoes
+            }
+        except OSError:
+            return
+        mostradas = {
+            Path(self.lista.item(i).data(Qt.ItemDataRole.UserRole))
+            for i in range(self.lista.count())
+        }
+        if agora == mostradas:
+            return
+
+        atual = self._caminho_atual()
+        linha = self.lista.currentRow()
+        texto = self.filtro.text()
+        existe = atual is not None and atual.exists()
+        self.abrir_pasta(self.pasta, selecionar=atual if existe else None)
+        if not existe and self.lista.count():
+            self.lista.setCurrentRow(min(linha, self.lista.count() - 1))
+        if texto:
+            self.filtro.setText(texto)
+        self.statusBar().showMessage(
+            f"Pasta atualizada: {self.lista.count()} imagens", 4000)
+
     # ---------- lixeira ----------
     def mover_para_lixeira(self):
         caminho = self._caminho_atual()
@@ -571,6 +653,9 @@ class Janela(QMainWindow):
 
         self.pasta = pasta
         self.config.setValue("ultima_pasta", str(pasta))
+        if self.vigia.directories():
+            self.vigia.removePaths(self.vigia.directories())
+        self.vigia.addPath(str(pasta))
         self.geracao += 1
         self.filtro.blockSignals(True)
         self.filtro.clear()

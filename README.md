@@ -1,7 +1,5 @@
 # viz
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-
 <p align="center">
   <img src="docs/screenshot.png" alt="Captura de tela do viz" width="800">
 </p>
@@ -20,6 +18,8 @@ Ao abrir, você escolhe uma pasta e o programa mostra uma lista com miniaturas a
 - **GIFs animados** com botão de pausar/reproduzir na barra de status
 - **Copiar imagem** ou **caminho do arquivo** para a área de transferência
 - **Mover para a lixeira** (`Delete`) com confirmação, usando a lixeira do sistema, então dá para restaurar
+- **Arrastar e soltar** uma pasta ou imagem na janela para abri-la
+- **Atualização automática:** imagens adicionadas, apagadas ou renomeadas na pasta aberta aparecem na lista sem reabrir
 - **Zoom** com a roda do mouse ou teclado, e arrastar para mover a imagem
 - **Ajustar à janela** ou **tamanho real**, com alternância por duplo clique
 - **Girar** em passos de 90°
