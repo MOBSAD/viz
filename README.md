@@ -16,6 +16,7 @@ Ao abrir, você escolhe uma pasta e o programa mostra uma lista com miniaturas a
 - Respeita a **orientação EXIF** das fotos
 - Barra de status com posição, nome, dimensões e tamanho do arquivo
 - Detecta automaticamente os formatos suportados pelo Qt (PNG, JPEG, GIF, BMP, WebP, TIFF, ICO...)
+- **Lembra a última pasta** e o tamanho/posição da janela entre uma abertura e outra
 
 ## Instalação
 

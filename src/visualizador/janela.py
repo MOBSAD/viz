@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from PySide6.QtCore import QSize, QStandardPaths, Qt, QTimer
+from PySide6.QtCore import QSettings, QSize, QStandardPaths, Qt, QTimer
 from PySide6.QtGui import QIcon, QImageReader, QKeySequence, QPixmap, QShortcut
 from PySide6.QtWidgets import (
     QFileDialog,
@@ -30,7 +30,12 @@ def tamanho_humano(n: float) -> str:
 class Janela(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.resize(1100, 700)
+        self.config = QSettings("MOBSAD", "visualizador")
+        geometria = self.config.value("geometria")
+        if geometria:
+            self.restoreGeometry(geometria)
+        else:
+            self.resize(1100, 700)
         self.pasta: Path | None = None
         self.geracao = 0  # cancela o carregamento de miniaturas ao trocar de pasta
         self.extensoes = {
@@ -67,6 +72,11 @@ class Janela(QMainWindow):
 
         self.statusBar()
         self._criar_atalhos()
+
+    def closeEvent(self, evento):
+        if not self.isFullScreen():
+            self.config.setValue("geometria", self.saveGeometry())
+        super().closeEvent(evento)
 
     # ---------- atalhos ----------
     def _criar_atalhos(self):
@@ -133,7 +143,8 @@ class Janela(QMainWindow):
         if not linhas:
             return
         atual = self.lista.currentRow()
-        pos = linhas.index(atual) if atual in linhas else (-1 if delta > 0 else 0)
+        pos = linhas.index(
+            atual) if atual in linhas else (-1 if delta > 0 else 0)
         self.lista.setCurrentRow(linhas[(pos + delta) % len(linhas)])
 
     def primeira(self):
@@ -158,10 +169,10 @@ class Janela(QMainWindow):
 
     # ---------- pasta e imagens ----------
     def escolher_pasta(self) -> bool:
-        inicio = (
-            str(self.pasta)
-            if self.pasta
-            else QStandardPaths.writableLocation(
+        inicio = str(
+            self.pasta
+            or self.config.value("ultima_pasta", "")
+            or QStandardPaths.writableLocation(
                 QStandardPaths.StandardLocation.PicturesLocation
             )
         )
@@ -183,10 +194,12 @@ class Janela(QMainWindow):
                 key=lambda p: p.name.lower(),
             )
         except OSError as erro:
-            QMessageBox.warning(self, "Erro", f"Não foi possível ler a pasta:\n{erro}")
+            QMessageBox.warning(
+                self, "Erro", f"Não foi possível ler a pasta:\n{erro}")
             return False
 
         self.pasta = pasta
+        self.config.setValue("ultima_pasta", str(pasta))
         self.geracao += 1
         self.filtro.blockSignals(True)
         self.filtro.clear()
