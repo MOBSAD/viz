@@ -280,7 +280,7 @@ class Janela(QMainWindow):
         self.filtro.clear()
         self.filtro.blockSignals(False)
         self.lista.clear()
-        self.setWindowTitle(f"Visualizador — {pasta}")
+        self.setWindowTitle(f"viz — {pasta}")
 
         if not imagens:
             self.visor.limpar()
