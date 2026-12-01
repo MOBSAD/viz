@@ -96,7 +96,10 @@ uv tool install --editable .
 Estrutura:
 
 ```
-src/visualizador/__init__.py   # toda a aplicação
+src/visualizador/__init__.py   # expõe main()
+src/visualizador/app.py        # argumentos e inicialização
+src/visualizador/janela.py     # janela, lista, filtro e atalhos
+src/visualizador/visor.py      # área da imagem (zoom, rotação)
 pyproject.toml                 # dependências e comando `visualizador`
 ```
 
