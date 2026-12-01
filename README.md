@@ -17,6 +17,7 @@ Ao abrir, você escolhe uma pasta e o programa mostra uma lista com miniaturas a
 - **Ordenação** por nome, data ou tamanho, com caixa de seleção e botão de inverter na lista (ou menu *Ordenar*), lembrada entre sessões
 - **GIFs animados** com botão de pausar/reproduzir na barra de status
 - **Copiar imagem** ou **caminho do arquivo** para a área de transferência
+- **Mover para a lixeira** (`Delete`) com confirmação, usando a lixeira do sistema, então dá para restaurar
 - **Zoom** com a roda do mouse ou teclado, e arrastar para mover a imagem
 - **Ajustar à janela** ou **tamanho real**, com alternância por duplo clique
 - **Girar** em passos de 90°
@@ -76,6 +77,7 @@ Todos os atalhos também aparecem em *Ajuda → Atalhos de teclado* (`F1`).
 | `F11` | Tela cheia (`Esc` sai) |
 | `Ctrl+C` | Copiar imagem |
 | `Ctrl+Shift+C` | Copiar caminho do arquivo |
+| `Delete` | Mover para a lixeira |
 | `F1` | Lista de atalhos |
 | `Ctrl+Q` | Sair |
 
@@ -97,6 +99,7 @@ Ative em *Ajuda → Atalhos estilo vi*. A escolha fica salva.
 | `f` | Tela cheia |
 | `b` | Mostrar/ocultar a lista |
 | `y` / `Y` | Copiar caminho / copiar imagem |
+| `dd` | Mover para a lixeira |
 | `q` | Sair |
 
 ### Mouse
@@ -133,7 +136,7 @@ pyproject.toml        # dependências e comando `viz`
 ## Limitações e ideias futuras
 
 - Busca apenas na pasta escolhida, sem subpastas
-- Ideias: excluir para a lixeira, apresentação de slides, modo grade, tema claro
+- Ideias: apresentação de slides, modo grade, tema claro
 
 ## Licença
 

@@ -27,6 +27,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from send2trash import send2trash
+
 from .visor import VisorImagem
 
 TAMANHO_MINIATURA = 64
@@ -48,6 +50,7 @@ TEXTO_ATALHOS = """
 <tr><td><b>F11</b></td><td>Tela cheia (Esc sai)</td></tr>
 <tr><td><b>Ctrl+C</b></td><td>Copiar imagem</td></tr>
 <tr><td><b>Ctrl+Shift+C</b></td><td>Copiar caminho do arquivo</td></tr>
+<tr><td><b>Delete</b></td><td>Mover para a lixeira</td></tr>
 <tr><td><b>Ctrl+Q</b></td><td>Sair</td></tr>
 </table>
 <h3>Modo vi (opcional)</h3>
@@ -61,6 +64,7 @@ TEXTO_ATALHOS = """
 <tr><td><b>+ - 0 1 r</b></td><td>Zoom, ajustar, tamanho real, girar</td></tr>
 <tr><td><b>f / b</b></td><td>Tela cheia / lista</td></tr>
 <tr><td><b>y / Y</b></td><td>Copiar caminho / imagem</td></tr>
+<tr><td><b>dd</b></td><td>Mover para a lixeira</td></tr>
 <tr><td><b>q</b></td><td>Sair</td></tr>
 </table>
 """
@@ -201,6 +205,10 @@ class Janela(QMainWindow):
         self.a_filtrar = self._acao(
             "Filtrar por nome", self.focar_filtro, ["Ctrl+F"], "edit-find")
 
+        self.a_lixeira = self._acao(
+            "Mover para a lixeira", self.mover_para_lixeira, ["Delete"],
+            "edit-delete", SP.SP_TrashIcon)
+
         self.a_anterior = self._acao(
             "Imagem anterior", lambda: self.mover(-1), ["Left"],
             "go-previous", SP.SP_ArrowLeft)
@@ -255,6 +263,8 @@ class Janela(QMainWindow):
 
         menu = barra.addMenu("&Arquivo")
         menu.addAction(self.a_abrir)
+        menu.addSeparator()
+        menu.addAction(self.a_lixeira)
         menu.addSeparator()
         menu.addAction(self.a_sair)
 
@@ -320,6 +330,7 @@ class Janela(QMainWindow):
         self.barra.addSeparator()
         self.barra.addAction(self.a_girar)
         self.barra.addAction(self.a_copiar_imagem)
+        self.barra.addAction(self.a_lixeira)
         self.barra.addSeparator()
         self.barra.addAction(self.a_tela_cheia)
 
@@ -350,6 +361,7 @@ class Janela(QMainWindow):
             "O": self.escolher_pasta,
             "Y": self.copiar_caminho,
             "Shift+Y": self.copiar_imagem,
+            "D, D": self.mover_para_lixeira,
             "Q": self.close,
         }
         self.atalhos_vi = []
@@ -422,6 +434,36 @@ class Janela(QMainWindow):
             return
         QApplication.clipboard().setPixmap(pixmap)
         self.statusBar().showMessage("Imagem copiada", 4000)
+
+    # ---------- lixeira ----------
+    def mover_para_lixeira(self):
+        caminho = self._caminho_atual()
+        if caminho is None:
+            return
+        resposta = QMessageBox.question(
+            self,
+            "Mover para a lixeira",
+            f"Mover \"{caminho.name}\" para a lixeira?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.Yes,
+        )
+        if resposta != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            send2trash(str(caminho))
+        except Exception as erro:
+            QMessageBox.warning(
+                self, "Erro", f"Não foi possível mover para a lixeira:\n{erro}")
+            return
+
+        linha = self.lista.currentRow()
+        self.lista.takeItem(linha)
+        restantes = self._visiveis()
+        if restantes:
+            seguintes = [i for i in restantes if i >= linha]
+            self.lista.setCurrentRow(seguintes[0] if seguintes else restantes[-1])
+        self.statusBar().showMessage(
+            f"Movido para a lixeira: {caminho.name}", 4000)
 
     # ---------- navegação ----------
     def _visiveis(self):
