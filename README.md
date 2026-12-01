@@ -1,5 +1,9 @@
 # visualizador
 
+<p align="center">
+  <img src="docs/screenshot.png" alt="Captura de tela do visualizador" width="800">
+</p>
+
 Visualizador de imagens leve para Linux, feito com **Python** e **PySide6 (Qt)**, com navegação por teclado no estilo **vi**.
 
 Ao abrir, você escolhe uma pasta e o programa mostra uma lista com miniaturas ao lado da imagem selecionada. Dá pra navegar só com `j`/`k`, filtrar por nome, dar zoom e girar, sem encostar no mouse.
