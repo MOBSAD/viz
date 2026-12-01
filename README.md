@@ -1,5 +1,7 @@
 # viz
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 <p align="center">
   <img src="docs/screenshot.png" alt="Captura de tela do viz" width="800">
 </p>
