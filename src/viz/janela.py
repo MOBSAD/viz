@@ -34,7 +34,7 @@ def tamanho_humano(n: float) -> str:
 class Janela(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.config = QSettings("MOBSAD", "visualizador")
+        self.config = QSettings("MOBSAD", "viz")
         geometria = self.config.value("geometria")
         if geometria:
             self.restoreGeometry(geometria)

@@ -1,7 +1,7 @@
-# visualizador
+# viz
 
 <p align="center">
-  <img src="docs/screenshot.png" alt="Captura de tela do visualizador" width="800">
+  <img src="docs/screenshot.png" alt="Captura de tela do viz" width="800">
 </p>
 
 Visualizador de imagens leve para Linux, feito com **Python** e **PySide6 (Qt)**, com navegação por teclado no estilo **vi**.
@@ -29,17 +29,17 @@ Ao abrir, você escolhe uma pasta e o programa mostra uma lista com miniaturas a
 Requer [uv](https://docs.astral.sh/uv/) (no Arch: `sudo pacman -S uv`).
 
 ```bash
-git clone https://github.com/MOBSAD/visualizador.git
-cd visualizador
+git clone https://github.com/MOBSAD/viz.git
+cd viz
 uv tool install .
 ```
 
-O comando `visualizador` fica disponível no terminal (garanta que `~/.local/bin` está no seu `PATH`).
+O comando `viz` fica disponível no terminal (garanta que `~/.local/bin` está no seu `PATH`).
 
 Para só testar sem instalar:
 
 ```bash
-uv run visualizador
+uv run viz
 ```
 
 > No Arch, se o Qt reclamar do plugin `xcb`, instale `xcb-util-cursor`.
@@ -47,9 +47,9 @@ uv run visualizador
 ## Uso
 
 ```bash
-visualizador                  # abre o seletor de pasta
-visualizador ~/Imagens        # abre uma pasta
-visualizador ~/Imagens/a.png  # abre a pasta com a.png já selecionada
+viz                  # abre o seletor de pasta
+viz ~/Imagens        # abre uma pasta
+viz ~/Imagens/a.png  # abre a pasta com a.png já selecionada
 ```
 
 ## Atalhos
@@ -91,10 +91,10 @@ visualizador ~/Imagens/a.png  # abre a pasta com a.png já selecionada
 ## Desenvolvimento
 
 ```bash
-git clone https://github.com/MOBSAD/visualizador.git
-cd visualizador
+git clone https://github.com/MOBSAD/viz.git
+cd viz
 uv sync
-uv run visualizador
+uv run viz
 ```
 
 Para instalar em modo editável, onde as alterações valem na hora:
@@ -106,11 +106,11 @@ uv tool install --editable .
 Estrutura:
 
 ```
-src/visualizador/__init__.py   # expõe main()
-src/visualizador/app.py        # argumentos e inicialização
-src/visualizador/janela.py     # janela, lista, filtro, ordenação e atalhos
-src/visualizador/visor.py      # área da imagem (zoom, rotação, animações)
-pyproject.toml                 # dependências e comando `visualizador`
+src/viz/__init__.py   # expõe main()
+src/viz/app.py        # argumentos e inicialização
+src/viz/janela.py     # janela, lista, filtro, ordenação e atalhos
+src/viz/visor.py      # área da imagem (zoom, rotação, animações)
+pyproject.toml        # dependências e comando `viz`
 ```
 
 ## Limitações e ideias futuras
