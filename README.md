@@ -21,6 +21,7 @@ Ao abrir, você escolhe uma pasta e o programa mostra uma lista com miniaturas a
 - Barra de status com posição, nome, dimensões e tamanho do arquivo
 - Detecta automaticamente os formatos suportados pelo Qt (PNG, JPEG, GIF, BMP, WebP, TIFF, ICO...)
 - **Lembra a última pasta** e o tamanho/posição da janela entre uma abertura e outra
+- **Ordenação** por nome, data ou tamanho, com caixa de seleção e botão de inverter na lista (ou `s`/`S`), lembrada entre sessões
 
 ## Instalação
 
@@ -62,6 +63,8 @@ visualizador ~/Imagens/a.png  # abre a pasta com a.png já selecionada
 | `G` (Shift+g) | Última imagem |
 | `/` | Filtrar por nome (`Enter` ou `Esc` volta para a lista) |
 | `o` / `Ctrl+O` | Escolher outra pasta |
+| `s` | Alternar ordenação (nome → data → tamanho) |
+| `S` (Shift+s) | Inverter a ordem |
 
 ### Visualização
 

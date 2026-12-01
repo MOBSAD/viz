@@ -3,13 +3,16 @@ from pathlib import Path
 from PySide6.QtCore import QSettings, QSize, QStandardPaths, Qt, QTimer
 from PySide6.QtGui import QIcon, QImageReader, QKeySequence, QPixmap, QShortcut
 from PySide6.QtWidgets import (
+    QComboBox,
     QFileDialog,
+    QHBoxLayout,
     QLineEdit,
     QListWidget,
     QListWidgetItem,
     QMainWindow,
     QMessageBox,
     QSplitter,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -17,6 +20,7 @@ from PySide6.QtWidgets import (
 from .visor import VisorImagem
 
 TAMANHO_MINIATURA = 64
+ORDENS = ("nome", "data", "tamanho")
 
 
 def tamanho_humano(n: float) -> str:
@@ -37,6 +41,9 @@ class Janela(QMainWindow):
         else:
             self.resize(1100, 700)
         self.pasta: Path | None = None
+        ordem = self.config.value("ordem", "nome")
+        self.ordem = ordem if ordem in ORDENS else "nome"
+        self.invertido = self.config.value("invertido", False, type=bool)
         self.geracao = 0  # cancela o carregamento de miniaturas ao trocar de pasta
         self.extensoes = {
             "." + bytes(f).decode().lower()
@@ -54,10 +61,26 @@ class Janela(QMainWindow):
         self.lista.setUniformItemSizes(True)
         self.lista.currentItemChanged.connect(self.ao_mudar_item)
 
+        self.seletor_ordem = QComboBox()
+        self.seletor_ordem.addItems([o.capitalize() for o in ORDENS])
+        self.seletor_ordem.setCurrentIndex(ORDENS.index(self.ordem))
+        self.seletor_ordem.setToolTip("Ordenar por  ( s )")
+        self.seletor_ordem.activated.connect(self.ao_escolher_ordem)
+
+        self.botao_inverter = QToolButton()
+        self.botao_inverter.setToolTip("Inverter ordem  ( Shift+S )")
+        self.botao_inverter.clicked.connect(self.inverter_ordem)
+        self._atualizar_botao_ordem()
+
+        barra_ordem = QHBoxLayout()
+        barra_ordem.addWidget(self.seletor_ordem, 1)
+        barra_ordem.addWidget(self.botao_inverter)
+
         self.painel = QWidget()
         layout = QVBoxLayout(self.painel)
         layout.setContentsMargins(4, 4, 4, 4)
         layout.addWidget(self.filtro)
+        layout.addLayout(barra_ordem)
         layout.addWidget(self.lista)
 
         self.visor = VisorImagem()
@@ -89,6 +112,8 @@ class Janela(QMainWindow):
             "Left": lambda: self.mover(-1),
             "G, G": self.primeira,
             "Shift+G": self.ultima,
+            "S": self.alternar_ordem,
+            "Shift+S": self.inverter_ordem,
             "+": lambda: self.visor.zoom(1.25),
             "=": lambda: self.visor.zoom(1.25),
             "-": lambda: self.visor.zoom(0.8),
@@ -167,6 +192,43 @@ class Janela(QMainWindow):
             linhas = self._visiveis()
             self.lista.setCurrentRow(linhas[0] if linhas else -1)
 
+    # ---------- ordenação ----------
+    def _chave(self, caminho: Path):
+        if self.ordem == "data":
+            return caminho.stat().st_mtime
+        if self.ordem == "tamanho":
+            return caminho.stat().st_size
+        return caminho.name.lower()
+
+    def alternar_ordem(self):
+        indice = (ORDENS.index(self.ordem) + 1) % len(ORDENS)
+        self.ordem = ORDENS[indice]
+        self._reordenar()
+
+    def ao_escolher_ordem(self, indice: int):
+        self.ordem = ORDENS[indice]
+        self._reordenar()
+
+    def inverter_ordem(self):
+        self.invertido = not self.invertido
+        self._reordenar()
+
+    def _atualizar_botao_ordem(self):
+        self.botao_inverter.setText("↓" if self.invertido else "↑")
+
+    def _reordenar(self):
+        self.seletor_ordem.setCurrentIndex(ORDENS.index(self.ordem))
+        self._atualizar_botao_ordem()
+        self.config.setValue("ordem", self.ordem)
+        self.config.setValue("invertido", self.invertido)
+        if self.pasta is None:
+            return
+        atual = self.lista.currentItem()
+        selecionar = Path(atual.data(Qt.ItemDataRole.UserRole)) if atual else None
+        self.abrir_pasta(self.pasta, selecionar)
+        seta = "↓" if self.invertido else "↑"
+        self.statusBar().showMessage(f"Ordenado por {self.ordem} {seta}")
+
     # ---------- pasta e imagens ----------
     def escolher_pasta(self) -> bool:
         inicio = str(
@@ -191,7 +253,8 @@ class Janela(QMainWindow):
                     for p in pasta.iterdir()
                     if p.is_file() and p.suffix.lower() in self.extensoes
                 ),
-                key=lambda p: p.name.lower(),
+                key=self._chave,
+                reverse=self.invertido,
             )
         except OSError as erro:
             QMessageBox.warning(
