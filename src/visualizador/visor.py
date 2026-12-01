@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QBrush, QColor, QImageReader, QPainter, QPixmap
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QBrush, QColor, QImageReader, QMovie, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QFrame,
     QGraphicsPixmapItem,
@@ -11,7 +11,10 @@ from PySide6.QtWidgets import (
 
 
 class VisorImagem(QGraphicsView):
-    """Área da imagem: zoom com a roda, arrastar para mover, girar."""
+    """Área da imagem: zoom com a roda, arrastar para mover, girar e animações."""
+
+    # (imagem é animada, animação está pausada)
+    animacao_mudou = Signal(bool, bool)
 
     def __init__(self):
         super().__init__()
@@ -23,6 +26,7 @@ class VisorImagem(QGraphicsView):
 
         self.ajustado = True
         self.angulo = 0
+        self.filme: QMovie | None = None
 
         self.setFrameShape(QFrame.Shape.NoFrame)
         self.setBackgroundBrush(QBrush(QColor("#1e1e1e")))
@@ -32,21 +36,58 @@ class VisorImagem(QGraphicsView):
         self.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
 
     def mostrar(self, caminho: Path):
+        self._parar_filme()
         leitor = QImageReader(str(caminho))
         leitor.setAutoTransform(True)  # respeita a rotação do EXIF
+
+        if leitor.supportsAnimation() and leitor.imageCount() > 1:
+            filme = QMovie(str(caminho))
+            if filme.isValid():
+                filme.jumpToFrame(0)
+                pixmap = filme.currentPixmap()
+                if not pixmap.isNull():
+                    self.filme = filme
+                    self._exibir(pixmap)
+                    filme.frameChanged.connect(self._novo_quadro)
+                    filme.start()
+                    self.animacao_mudou.emit(True, False)
+                    return pixmap.size()
+
         imagem = leitor.read()
-        self.resetTransform()
-        self.angulo = 0
         if imagem.isNull():
             self.limpar()
             return None
         pixmap = QPixmap.fromImage(imagem)
+        self._exibir(pixmap)
+        return pixmap.size()
+
+    def _exibir(self, pixmap: QPixmap):
+        self.resetTransform()
+        self.angulo = 0
         self.item.setPixmap(pixmap)
         self.cena.setSceneRect(self.item.boundingRect())
         self.ajustar()
-        return pixmap.size()
+
+    def _novo_quadro(self):
+        if self.filme is not None:
+            self.item.setPixmap(self.filme.currentPixmap())
+
+    def _parar_filme(self):
+        if self.filme is not None:
+            self.filme.stop()
+            self.filme.deleteLater()
+            self.filme = None
+        self.animacao_mudou.emit(False, False)
+
+    def alternar_animacao(self):
+        if self.filme is None:
+            return
+        pausar = self.filme.state() == QMovie.MovieState.Running
+        self.filme.setPaused(pausar)
+        self.animacao_mudou.emit(True, pausar)
 
     def limpar(self):
+        self._parar_filme()
         self.item.setPixmap(QPixmap())
 
     def ajustar(self):

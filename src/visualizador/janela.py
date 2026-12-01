@@ -93,7 +93,14 @@ class Janela(QMainWindow):
         divisor.setSizes([300, 800])
         self.setCentralWidget(divisor)
 
-        self.statusBar()
+        self.botao_animacao = QToolButton()
+        self.botao_animacao.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.botao_animacao.setToolTip("Pausar/reproduzir animação  ( Espaço )")
+        self.botao_animacao.clicked.connect(self.visor.alternar_animacao)
+        self.botao_animacao.hide()
+        self.visor.animacao_mudou.connect(self.ao_animacao_mudou)
+
+        self.statusBar().addPermanentWidget(self.botao_animacao)
         self._criar_atalhos()
 
     def closeEvent(self, evento):
@@ -114,6 +121,7 @@ class Janela(QMainWindow):
             "Shift+G": self.ultima,
             "S": self.alternar_ordem,
             "Shift+S": self.inverter_ordem,
+            "Space": self.visor.alternar_animacao,
             "+": lambda: self.visor.zoom(1.25),
             "=": lambda: self.visor.zoom(1.25),
             "-": lambda: self.visor.zoom(0.8),
@@ -156,6 +164,10 @@ class Janela(QMainWindow):
         self.painel.show()
         self.filtro.setFocus()
         self.filtro.selectAll()
+
+    def ao_animacao_mudou(self, animado: bool, pausado: bool):
+        self.botao_animacao.setVisible(animado)
+        self.botao_animacao.setText("▶ Reproduzir" if pausado else "⏸ Pausar")
 
     # ---------- navegação ----------
     def _visiveis(self):
