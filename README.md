@@ -4,25 +4,28 @@
   <img src="docs/screenshot.png" alt="Captura de tela do viz" width="800">
 </p>
 
-Visualizador de imagens leve para Linux, feito com **Python** e **PySide6 (Qt)**, com navegação por teclado no estilo **vi**.
+Visualizador de imagens leve para Linux, feito com **Python** e **PySide6 (Qt)**.
 
-Ao abrir, você escolhe uma pasta e o programa mostra uma lista com miniaturas ao lado da imagem selecionada. Dá pra navegar só com `j`/`k`, filtrar por nome, dar zoom e girar, sem encostar no mouse.
+Ao abrir, você escolhe uma pasta e o programa mostra uma lista com miniaturas ao lado da imagem selecionada. Tudo pode ser feito pelos **menus**, pela **barra de ferramentas** e pelo mouse, com atalhos de teclado comuns. Quem preferir pode ativar o **modo vi** (`j`/`k`, `gg`, `/`...) em *Ajuda → Atalhos estilo vi*.
 
 ## Funcionalidades
 
+- **Menus e barra de ferramentas** com abrir pasta, navegar, zoom, girar, copiar e tela cheia
 - **Seletor de pasta** ao iniciar (ou passe a pasta/arquivo pela linha de comando)
 - **Lista lateral com miniaturas**, carregadas aos poucos para não travar em pastas grandes
 - **Filtro por nome** em tempo real
-- **Ordenação** por nome, data ou tamanho, com caixa de seleção e botão de inverter na lista (ou `s`/`S`), lembrada entre sessões
-- **GIFs animados** com botão de pausar/reproduzir na barra de status (ou `Espaço`)
+- **Ordenação** por nome, data ou tamanho, com caixa de seleção e botão de inverter na lista (ou menu *Ordenar*), lembrada entre sessões
+- **GIFs animados** com botão de pausar/reproduzir na barra de status
+- **Copiar imagem** ou **caminho do arquivo** para a área de transferência
 - **Zoom** com a roda do mouse ou teclado, e arrastar para mover a imagem
 - **Ajustar à janela** ou **tamanho real**, com alternância por duplo clique
 - **Girar** em passos de 90°
-- **Tela cheia** com a lista oculta
+- **Tela cheia** com a interface oculta
 - Respeita a **orientação EXIF** das fotos
 - Barra de status com posição, nome, dimensões e tamanho do arquivo
 - Detecta automaticamente os formatos suportados pelo Qt (PNG, JPEG, GIF, BMP, WebP, TIFF, ICO...)
-- **Lembra a última pasta** e o tamanho/posição da janela entre uma abertura e outra
+- **Lembra a última pasta**, a ordenação, o modo vi e o tamanho/posição da janela
+- **Modo vi opcional** para quem gosta de navegar só pelo teclado
 
 ## Instalação
 
@@ -54,32 +57,46 @@ viz ~/Imagens/a.png  # abre a pasta com a.png já selecionada
 
 ## Atalhos
 
-### Navegação
+Todos os atalhos também aparecem em *Ajuda → Atalhos de teclado* (`F1`).
+
+### Padrão
 
 | Tecla | Ação |
 |-------|------|
-| `j` / `l` / `→` | Próxima imagem |
-| `k` / `h` / `←` | Imagem anterior |
-| `gg` | Primeira imagem |
-| `G` (Shift+g) | Última imagem |
-| `/` | Filtrar por nome (`Enter` ou `Esc` volta para a lista) |
-| `o` / `Ctrl+O` | Escolher outra pasta |
-| `s` | Alternar ordenação (nome → data → tamanho) |
-| `S` (Shift+s) | Inverter a ordem |
-
-### Visualização
-
-| Tecla | Ação |
-|-------|------|
-| `+` / `=` | Aumentar zoom |
-| `-` | Diminuir zoom |
-| `0` | Ajustar à janela |
-| `1` | Tamanho real (100%) |
-| `r` | Girar 90° |
+| `Ctrl+O` | Abrir pasta |
+| `←` / `→` | Imagem anterior / próxima |
+| `Home` / `End` | Primeira / última imagem |
+| `Ctrl+F` | Filtrar por nome (`Enter` ou `Esc` volta para a lista) |
+| `Ctrl++` / `Ctrl+-` | Aumentar / diminuir zoom |
+| `Ctrl+0` | Ajustar à janela |
+| `Ctrl+1` | Tamanho real (100%) |
+| `Ctrl+R` | Girar 90° |
 | `Espaço` | Pausar/reproduzir animação (GIF) |
-| `f` / `F11` | Alternar tela cheia |
+| `Ctrl+B` | Mostrar/ocultar a lista |
+| `F11` | Tela cheia (`Esc` sai) |
+| `Ctrl+C` | Copiar imagem |
+| `Ctrl+Shift+C` | Copiar caminho do arquivo |
+| `F1` | Lista de atalhos |
+| `Ctrl+Q` | Sair |
+
+### Modo vi (opcional)
+
+Ative em *Ajuda → Atalhos estilo vi*. A escolha fica salva.
+
+| Tecla | Ação |
+|-------|------|
+| `j` / `l` | Próxima imagem |
+| `k` / `h` | Imagem anterior |
+| `gg` / `G` | Primeira / última imagem |
+| `/` | Filtrar por nome |
+| `o` | Abrir pasta |
+| `s` / `S` | Alternar / inverter ordenação |
+| `+` / `-` | Aumentar / diminuir zoom |
+| `0` / `1` | Ajustar à janela / tamanho real |
+| `r` | Girar 90° |
+| `f` | Tela cheia |
 | `b` | Mostrar/ocultar a lista |
-| `Esc` | Sair da tela cheia / sair do filtro |
+| `y` / `Y` | Copiar caminho / copiar imagem |
 | `q` | Sair |
 
 ### Mouse
@@ -108,7 +125,7 @@ Estrutura:
 ```
 src/viz/__init__.py   # expõe main()
 src/viz/app.py        # argumentos e inicialização
-src/viz/janela.py     # janela, lista, filtro, ordenação e atalhos
+src/viz/janela.py     # janela, menus, barra, lista, filtro, ordenação e atalhos
 src/viz/visor.py      # área da imagem (zoom, rotação, animações)
 pyproject.toml        # dependências e comando `viz`
 ```
@@ -116,7 +133,7 @@ pyproject.toml        # dependências e comando `viz`
 ## Limitações e ideias futuras
 
 - Busca apenas na pasta escolhida, sem subpastas
-- Ideias: copiar caminho/imagem, excluir para a lixeira, apresentação de slides, tema claro
+- Ideias: excluir para a lixeira, apresentação de slides, modo grade, tema claro
 
 ## Licença
 

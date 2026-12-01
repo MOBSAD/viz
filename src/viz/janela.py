@@ -1,8 +1,17 @@
 from pathlib import Path
 
 from PySide6.QtCore import QSettings, QSize, QStandardPaths, Qt, QTimer
-from PySide6.QtGui import QIcon, QImageReader, QKeySequence, QPixmap, QShortcut
+from PySide6.QtGui import (
+    QAction,
+    QActionGroup,
+    QIcon,
+    QImageReader,
+    QKeySequence,
+    QPixmap,
+    QShortcut,
+)
 from PySide6.QtWidgets import (
+    QApplication,
     QComboBox,
     QFileDialog,
     QHBoxLayout,
@@ -12,6 +21,7 @@ from PySide6.QtWidgets import (
     QMainWindow,
     QMessageBox,
     QSplitter,
+    QStyle,
     QToolButton,
     QVBoxLayout,
     QWidget,
@@ -21,6 +31,39 @@ from .visor import VisorImagem
 
 TAMANHO_MINIATURA = 64
 ORDENS = ("nome", "data", "tamanho")
+
+TEXTO_ATALHOS = """
+<h3>Atalhos de teclado</h3>
+<table cellpadding="3">
+<tr><td><b>Ctrl+O</b></td><td>Abrir pasta</td></tr>
+<tr><td><b>← / →</b></td><td>Imagem anterior / próxima</td></tr>
+<tr><td><b>Home / End</b></td><td>Primeira / última imagem</td></tr>
+<tr><td><b>Ctrl+F</b></td><td>Filtrar por nome</td></tr>
+<tr><td><b>Ctrl++ / Ctrl+-</b></td><td>Aumentar / diminuir zoom</td></tr>
+<tr><td><b>Ctrl+0</b></td><td>Ajustar à janela</td></tr>
+<tr><td><b>Ctrl+1</b></td><td>Tamanho real</td></tr>
+<tr><td><b>Ctrl+R</b></td><td>Girar 90°</td></tr>
+<tr><td><b>Espaço</b></td><td>Pausar/reproduzir animação</td></tr>
+<tr><td><b>Ctrl+B</b></td><td>Mostrar/ocultar a lista</td></tr>
+<tr><td><b>F11</b></td><td>Tela cheia (Esc sai)</td></tr>
+<tr><td><b>Ctrl+C</b></td><td>Copiar imagem</td></tr>
+<tr><td><b>Ctrl+Shift+C</b></td><td>Copiar caminho do arquivo</td></tr>
+<tr><td><b>Ctrl+Q</b></td><td>Sair</td></tr>
+</table>
+<h3>Modo vi (opcional)</h3>
+<p>Ative em <i>Ajuda → Atalhos estilo vi</i>.</p>
+<table cellpadding="3">
+<tr><td><b>j / l &nbsp; k / h</b></td><td>Próxima / anterior</td></tr>
+<tr><td><b>gg / G</b></td><td>Primeira / última</td></tr>
+<tr><td><b>/</b></td><td>Filtrar</td></tr>
+<tr><td><b>o</b></td><td>Abrir pasta</td></tr>
+<tr><td><b>s / S</b></td><td>Alternar / inverter ordenação</td></tr>
+<tr><td><b>+ - 0 1 r</b></td><td>Zoom, ajustar, tamanho real, girar</td></tr>
+<tr><td><b>f / b</b></td><td>Tela cheia / lista</td></tr>
+<tr><td><b>y / Y</b></td><td>Copiar caminho / imagem</td></tr>
+<tr><td><b>q</b></td><td>Sair</td></tr>
+</table>
+"""
 
 
 def tamanho_humano(n: float) -> str:
@@ -44,6 +87,7 @@ class Janela(QMainWindow):
         ordem = self.config.value("ordem", "nome")
         self.ordem = ordem if ordem in ORDENS else "nome"
         self.invertido = self.config.value("invertido", False, type=bool)
+        self.modo_vi = self.config.value("modo_vi", False, type=bool)
         self.geracao = 0  # cancela o carregamento de miniaturas ao trocar de pasta
         self.extensoes = {
             "." + bytes(f).decode().lower()
@@ -51,7 +95,7 @@ class Janela(QMainWindow):
         }
 
         self.filtro = QLineEdit()
-        self.filtro.setPlaceholderText("Filtrar por nome  ( / )")
+        self.filtro.setPlaceholderText("Filtrar por nome  (Ctrl+F)")
         self.filtro.setClearButtonEnabled(True)
         self.filtro.textChanged.connect(self.aplicar_filtro)
         self.filtro.returnPressed.connect(lambda: self.lista.setFocus())
@@ -64,11 +108,12 @@ class Janela(QMainWindow):
         self.seletor_ordem = QComboBox()
         self.seletor_ordem.addItems([o.capitalize() for o in ORDENS])
         self.seletor_ordem.setCurrentIndex(ORDENS.index(self.ordem))
-        self.seletor_ordem.setToolTip("Ordenar por  ( s )")
-        self.seletor_ordem.activated.connect(self.ao_escolher_ordem)
+        self.seletor_ordem.setToolTip("Ordenar por")
+        self.seletor_ordem.activated.connect(
+            lambda i: self.definir_ordem(ORDENS[i]))
 
         self.botao_inverter = QToolButton()
-        self.botao_inverter.setToolTip("Inverter ordem  ( Shift+S )")
+        self.botao_inverter.setToolTip("Inverter a ordem")
         self.botao_inverter.clicked.connect(self.inverter_ordem)
         self._atualizar_botao_ordem()
 
@@ -95,33 +140,204 @@ class Janela(QMainWindow):
 
         self.botao_animacao = QToolButton()
         self.botao_animacao.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.botao_animacao.setToolTip("Pausar/reproduzir animação  ( Espaço )")
+        self.botao_animacao.setToolTip("Pausar/reproduzir animação  (Espaço)")
         self.botao_animacao.clicked.connect(self.visor.alternar_animacao)
         self.botao_animacao.hide()
         self.visor.animacao_mudou.connect(self.ao_animacao_mudou)
 
         self.statusBar().addPermanentWidget(self.botao_animacao)
-        self._criar_atalhos()
+
+        self._criar_acoes()
+        self._criar_menus()
+        self._criar_barra()
+        self._criar_atalhos_vi()
 
     def closeEvent(self, evento):
         if not self.isFullScreen():
             self.config.setValue("geometria", self.saveGeometry())
         super().closeEvent(evento)
 
-    # ---------- atalhos ----------
-    def _criar_atalhos(self):
+    # ---------- ações, menus e barra ----------
+    def _acao(
+        self,
+        texto,
+        slot,
+        atalhos=(),
+        icone=None,
+        padrao=None,
+        checkable=False,
+    ):
+        acao = QAction(texto, self)
+        figura = QIcon.fromTheme(icone) if icone else QIcon()
+        if figura.isNull() and padrao is not None:
+            figura = self.style().standardIcon(padrao)
+        if not figura.isNull():
+            acao.setIcon(figura)
+        if atalhos:
+            acao.setShortcuts([QKeySequence(a) for a in atalhos])
+        acao.setCheckable(checkable)
+        dica = texto.rstrip("…")
+        if atalhos:
+            dica += f"  ({atalhos[0]})"
+        acao.setToolTip(dica)
+        acao.triggered.connect(slot)
+        # também na janela, para o atalho funcionar com menu/barra ocultos
+        self.addAction(acao)
+        return acao
+
+    def _criar_acoes(self):
+        SP = QStyle.StandardPixmap
+        self.a_abrir = self._acao(
+            "Abrir pasta…", self.escolher_pasta, ["Ctrl+O"],
+            "document-open", SP.SP_DirOpenIcon)
+        self.a_sair = self._acao(
+            "Sair", self.close, ["Ctrl+Q"], "application-exit")
+
+        self.a_copiar_imagem = self._acao(
+            "Copiar imagem", self.copiar_imagem, ["Ctrl+C"], "edit-copy")
+        self.a_copiar_caminho = self._acao(
+            "Copiar caminho do arquivo", self.copiar_caminho,
+            ["Ctrl+Shift+C"], "edit-copy")
+        self.a_filtrar = self._acao(
+            "Filtrar por nome", self.focar_filtro, ["Ctrl+F"], "edit-find")
+
+        self.a_anterior = self._acao(
+            "Imagem anterior", lambda: self.mover(-1), ["Left"],
+            "go-previous", SP.SP_ArrowLeft)
+        self.a_proxima = self._acao(
+            "Próxima imagem", lambda: self.mover(1), ["Right"],
+            "go-next", SP.SP_ArrowRight)
+        self.a_primeira = self._acao(
+            "Primeira imagem", self.primeira, ["Home"], "go-first")
+        self.a_ultima = self._acao(
+            "Última imagem", self.ultima, ["End"], "go-last")
+
+        self.a_zoom_mais = self._acao(
+            "Aumentar zoom", lambda: self.visor.zoom(1.25),
+            ["Ctrl++", "Ctrl+="], "zoom-in")
+        self.a_zoom_menos = self._acao(
+            "Diminuir zoom", lambda: self.visor.zoom(0.8),
+            ["Ctrl+-"], "zoom-out")
+        self.a_ajustar = self._acao(
+            "Ajustar à janela", self.visor.ajustar, ["Ctrl+0"],
+            "zoom-fit-best")
+        self.a_real = self._acao(
+            "Tamanho real (100%)", self.visor.tamanho_real, ["Ctrl+1"],
+            "zoom-original")
+        self.a_girar = self._acao(
+            "Girar 90°", self.visor.girar, ["Ctrl+R"], "object-rotate-right")
+        self.a_animacao = self._acao(
+            "Pausar/reproduzir animação", self.visor.alternar_animacao,
+            ["Space"], "media-playback-pause")
+        self.a_lista = self._acao(
+            "Mostrar lista de imagens", self.painel.setVisible, ["Ctrl+B"],
+            checkable=True)
+        self.a_lista.setChecked(True)
+        self.a_tela_cheia = self._acao(
+            "Tela cheia", self.alternar_tela_cheia, ["F11"], "view-fullscreen")
+
+        self.a_inverter = self._acao(
+            "Ordem inversa", self.inverter_ordem, checkable=True)
+        self.a_inverter.setChecked(self.invertido)
+
+        self.a_atalhos = self._acao(
+            "Atalhos de teclado", self.mostrar_atalhos, ["F1"],
+            "help-contents")
+        self.a_vi = self._acao(
+            "Atalhos estilo vi (j/k/h/l…)", self.definir_modo_vi,
+            checkable=True)
+        self.a_vi.setChecked(self.modo_vi)
+
+        QShortcut(QKeySequence("Escape"), self).activated.connect(self.escape)
+
+    def _criar_menus(self):
+        barra = self.menuBar()
+
+        menu = barra.addMenu("&Arquivo")
+        menu.addAction(self.a_abrir)
+        menu.addSeparator()
+        menu.addAction(self.a_sair)
+
+        menu = barra.addMenu("&Editar")
+        menu.addAction(self.a_copiar_imagem)
+        menu.addAction(self.a_copiar_caminho)
+        menu.addSeparator()
+        menu.addAction(self.a_filtrar)
+
+        menu = barra.addMenu("&Navegar")
+        menu.addAction(self.a_anterior)
+        menu.addAction(self.a_proxima)
+        menu.addSeparator()
+        menu.addAction(self.a_primeira)
+        menu.addAction(self.a_ultima)
+
+        menu = barra.addMenu("E&xibir")
+        menu.addAction(self.a_zoom_mais)
+        menu.addAction(self.a_zoom_menos)
+        menu.addAction(self.a_ajustar)
+        menu.addAction(self.a_real)
+        menu.addSeparator()
+        menu.addAction(self.a_girar)
+        menu.addAction(self.a_animacao)
+        menu.addSeparator()
+        menu.addAction(self.a_lista)
+        menu.addAction(self.a_tela_cheia)
+
+        menu = barra.addMenu("&Ordenar")
+        grupo = QActionGroup(self)
+        grupo.setExclusive(True)
+        self.acoes_ordem = {}
+        for ordem in ORDENS:
+            acao = QAction(ordem.capitalize(), self)
+            acao.setCheckable(True)
+            acao.setChecked(ordem == self.ordem)
+            acao.triggered.connect(lambda _=False, o=ordem: self.definir_ordem(o))
+            grupo.addAction(acao)
+            menu.addAction(acao)
+            self.acoes_ordem[ordem] = acao
+        menu.addSeparator()
+        menu.addAction(self.a_inverter)
+
+        menu = barra.addMenu("A&juda")
+        menu.addAction(self.a_atalhos)
+        menu.addSeparator()
+        menu.addAction(self.a_vi)
+
+    def _criar_barra(self):
+        self.barra = self.addToolBar("Principal")
+        self.barra.setMovable(False)
+        self.barra.setIconSize(QSize(22, 22))
+
+        self.barra.addAction(self.a_abrir)
+        self.barra.addSeparator()
+        self.barra.addAction(self.a_anterior)
+        self.barra.addAction(self.a_proxima)
+        self.barra.addSeparator()
+        self.barra.addAction(self.a_zoom_menos)
+        self.barra.addAction(self.a_zoom_mais)
+        self.barra.addAction(self.a_ajustar)
+        self.barra.addAction(self.a_real)
+        self.barra.addSeparator()
+        self.barra.addAction(self.a_girar)
+        self.barra.addAction(self.a_copiar_imagem)
+        self.barra.addSeparator()
+        self.barra.addAction(self.a_tela_cheia)
+
+        botao = self.barra.widgetForAction(self.a_abrir)
+        if isinstance(botao, QToolButton):
+            botao.setToolButtonStyle(
+                Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+
+    def _criar_atalhos_vi(self):
         mapa = {
             "J": lambda: self.mover(1),
             "L": lambda: self.mover(1),
-            "Right": lambda: self.mover(1),
             "K": lambda: self.mover(-1),
             "H": lambda: self.mover(-1),
-            "Left": lambda: self.mover(-1),
             "G, G": self.primeira,
             "Shift+G": self.ultima,
             "S": self.alternar_ordem,
             "Shift+S": self.inverter_ordem,
-            "Space": self.visor.alternar_animacao,
             "+": lambda: self.visor.zoom(1.25),
             "=": lambda: self.visor.zoom(1.25),
             "-": lambda: self.visor.zoom(0.8),
@@ -129,17 +345,32 @@ class Janela(QMainWindow):
             "1": self.visor.tamanho_real,
             "R": self.visor.girar,
             "F": self.alternar_tela_cheia,
-            "F11": self.alternar_tela_cheia,
-            "B": self.alternar_lista,
+            "B": self.a_lista.trigger,
             "/": self.focar_filtro,
-            "Escape": self.escape,
             "O": self.escolher_pasta,
-            "Ctrl+O": self.escolher_pasta,
+            "Y": self.copiar_caminho,
+            "Shift+Y": self.copiar_imagem,
             "Q": self.close,
         }
+        self.atalhos_vi = []
         for tecla, acao in mapa.items():
             atalho = QShortcut(QKeySequence(tecla), self)
             atalho.activated.connect(acao)
+            atalho.setEnabled(self.modo_vi)
+            self.atalhos_vi.append(atalho)
+
+    def definir_modo_vi(self, ativo: bool):
+        self.modo_vi = ativo
+        self.config.setValue("modo_vi", ativo)
+        for atalho in self.atalhos_vi:
+            atalho.setEnabled(ativo)
+        self.statusBar().showMessage(
+            "Atalhos estilo vi ativados" if ativo else "Atalhos estilo vi desativados",
+            4000,
+        )
+
+    def mostrar_atalhos(self):
+        QMessageBox.information(self, "Atalhos de teclado", TEXTO_ATALHOS)
 
     def escape(self):
         if self.filtro.hasFocus():
@@ -150,17 +381,19 @@ class Janela(QMainWindow):
     def alternar_tela_cheia(self):
         if self.isFullScreen():
             self.showNormal()
-            self.painel.show()
+            self.menuBar().show()
+            self.barra.show()
             self.statusBar().show()
+            self.painel.setVisible(self.a_lista.isChecked())
         else:
             self.showFullScreen()
-            self.painel.hide()
+            self.menuBar().hide()
+            self.barra.hide()
             self.statusBar().hide()
-
-    def alternar_lista(self):
-        self.painel.setVisible(not self.painel.isVisible())
+            self.painel.hide()
 
     def focar_filtro(self):
+        self.a_lista.setChecked(True)
         self.painel.show()
         self.filtro.setFocus()
         self.filtro.selectAll()
@@ -168,6 +401,27 @@ class Janela(QMainWindow):
     def ao_animacao_mudou(self, animado: bool, pausado: bool):
         self.botao_animacao.setVisible(animado)
         self.botao_animacao.setText("▶ Reproduzir" if pausado else "⏸ Pausar")
+
+    # ---------- copiar ----------
+    def _caminho_atual(self) -> Path | None:
+        item = self.lista.currentItem()
+        if item is None:
+            return None
+        return Path(item.data(Qt.ItemDataRole.UserRole))
+
+    def copiar_caminho(self):
+        caminho = self._caminho_atual()
+        if caminho is None:
+            return
+        QApplication.clipboard().setText(str(caminho))
+        self.statusBar().showMessage(f"Caminho copiado: {caminho}", 4000)
+
+    def copiar_imagem(self):
+        pixmap = self.visor.item.pixmap()
+        if pixmap.isNull():
+            return
+        QApplication.clipboard().setPixmap(pixmap)
+        self.statusBar().showMessage("Imagem copiada", 4000)
 
     # ---------- navegação ----------
     def _visiveis(self):
@@ -214,11 +468,10 @@ class Janela(QMainWindow):
 
     def alternar_ordem(self):
         indice = (ORDENS.index(self.ordem) + 1) % len(ORDENS)
-        self.ordem = ORDENS[indice]
-        self._reordenar()
+        self.definir_ordem(ORDENS[indice])
 
-    def ao_escolher_ordem(self, indice: int):
-        self.ordem = ORDENS[indice]
+    def definir_ordem(self, ordem: str):
+        self.ordem = ordem
         self._reordenar()
 
     def inverter_ordem(self):
@@ -230,13 +483,14 @@ class Janela(QMainWindow):
 
     def _reordenar(self):
         self.seletor_ordem.setCurrentIndex(ORDENS.index(self.ordem))
+        self.acoes_ordem[self.ordem].setChecked(True)
+        self.a_inverter.setChecked(self.invertido)
         self._atualizar_botao_ordem()
         self.config.setValue("ordem", self.ordem)
         self.config.setValue("invertido", self.invertido)
         if self.pasta is None:
             return
-        atual = self.lista.currentItem()
-        selecionar = Path(atual.data(Qt.ItemDataRole.UserRole)) if atual else None
+        selecionar = self._caminho_atual()
         self.abrir_pasta(self.pasta, selecionar)
         seta = "↓" if self.invertido else "↑"
         self.statusBar().showMessage(f"Ordenado por {self.ordem} {seta}")
@@ -285,7 +539,7 @@ class Janela(QMainWindow):
         if not imagens:
             self.visor.limpar()
             self.statusBar().showMessage(
-                "Nenhuma imagem nesta pasta (O para escolher outra)"
+                "Nenhuma imagem nesta pasta (Ctrl+O para escolher outra)"
             )
             return True
 
