@@ -1,12 +1,14 @@
 # viz
 
+[![CI](https://github.com/MOBSAD/viz/actions/workflows/ci.yml/badge.svg)](https://github.com/MOBSAD/viz/actions/workflows/ci.yml)
+
 <p align="center">
   <img src="docs/screenshot.png" alt="Captura de tela do viz" width="800">
 </p>
 
 Visualizador de imagens leve para Linux, feito com **Python** e **PySide6 (Qt)**.
 
-Ao abrir, você escolhe uma pasta e o programa mostra uma lista com miniaturas ao lado da imagem selecionada. Tudo pode ser feito pelos **menus**, pela **barra de ferramentas** e pelo mouse, com atalhos de teclado comuns. Quem preferir pode ativar o **modo vi** (`j`/`k`, `gg`, `/`...) em *Ajuda → Atalhos estilo vi*.
+Ao abrir, você escolhe uma pasta e o programa mostra uma lista com miniaturas ao lado da imagem selecionada. Tudo pode ser feito pelos **menus**, pela **barra de ferramentas** e pelo mouse, com atalhos de teclado comuns. Quem preferir pode ativar o **modo vi** (`j`/`k`, `gg`, `/`...) em _Ajuda → Atalhos estilo vi_.
 
 ## Funcionalidades
 
@@ -14,7 +16,7 @@ Ao abrir, você escolhe uma pasta e o programa mostra uma lista com miniaturas a
 - **Seletor de pasta** ao iniciar (ou passe a pasta/arquivo pela linha de comando)
 - **Lista lateral com miniaturas**, carregadas aos poucos para não travar em pastas grandes
 - **Filtro por nome** em tempo real
-- **Ordenação** por nome, data ou tamanho, com caixa de seleção e botão de inverter na lista (ou menu *Ordenar*), lembrada entre sessões
+- **Ordenação** por nome, data ou tamanho, com caixa de seleção e botão de inverter na lista (ou menu _Ordenar_), lembrada entre sessões
 - **GIFs animados** com botão de pausar/reproduzir na barra de status
 - **Copiar imagem** ou **caminho do arquivo** para a área de transferência
 - **Mover para a lixeira** (`Delete`) com confirmação, usando a lixeira do sistema, então dá para restaurar
@@ -73,49 +75,49 @@ viz ~/Imagens/a.png  # abre a pasta com a.png já selecionada
 
 ## Atalhos
 
-Todos os atalhos também aparecem em *Ajuda → Atalhos de teclado* (`F1`).
+Todos os atalhos também aparecem em _Ajuda → Atalhos de teclado_ (`F1`).
 
 ### Padrão
 
-| Tecla | Ação |
-|-------|------|
-| `Ctrl+O` | Abrir pasta |
-| `←` / `→` | Imagem anterior / próxima |
-| `Home` / `End` | Primeira / última imagem |
-| `Ctrl+F` | Filtrar por nome (`Enter` ou `Esc` volta para a lista) |
-| `Ctrl++` / `Ctrl+-` | Aumentar / diminuir zoom |
-| `Ctrl+0` | Ajustar à janela |
-| `Ctrl+1` | Tamanho real (100%) |
-| `Ctrl+R` | Girar 90° |
-| `Espaço` | Pausar/reproduzir animação (GIF) |
-| `Ctrl+B` | Mostrar/ocultar a lista |
-| `F11` | Tela cheia (`Esc` sai) |
-| `Ctrl+C` | Copiar imagem |
-| `Ctrl+Shift+C` | Copiar caminho do arquivo |
-| `Delete` | Mover para a lixeira |
-| `F1` | Lista de atalhos |
-| `Ctrl+Q` | Sair |
+| Tecla               | Ação                                                   |
+| ------------------- | ------------------------------------------------------ |
+| `Ctrl+O`            | Abrir pasta                                            |
+| `←` / `→`           | Imagem anterior / próxima                              |
+| `Home` / `End`      | Primeira / última imagem                               |
+| `Ctrl+F`            | Filtrar por nome (`Enter` ou `Esc` volta para a lista) |
+| `Ctrl++` / `Ctrl+-` | Aumentar / diminuir zoom                               |
+| `Ctrl+0`            | Ajustar à janela                                       |
+| `Ctrl+1`            | Tamanho real (100%)                                    |
+| `Ctrl+R`            | Girar 90°                                              |
+| `Espaço`            | Pausar/reproduzir animação (GIF)                       |
+| `Ctrl+B`            | Mostrar/ocultar a lista                                |
+| `F11`               | Tela cheia (`Esc` sai)                                 |
+| `Ctrl+C`            | Copiar imagem                                          |
+| `Ctrl+Shift+C`      | Copiar caminho do arquivo                              |
+| `Delete`            | Mover para a lixeira                                   |
+| `F1`                | Lista de atalhos                                       |
+| `Ctrl+Q`            | Sair                                                   |
 
 ### Modo vi (opcional)
 
-Ative em *Ajuda → Atalhos estilo vi*. A escolha fica salva.
+Ative em _Ajuda → Atalhos estilo vi_. A escolha fica salva.
 
-| Tecla | Ação |
-|-------|------|
-| `j` / `l` | Próxima imagem |
-| `k` / `h` | Imagem anterior |
-| `gg` / `G` | Primeira / última imagem |
-| `/` | Filtrar por nome |
-| `o` | Abrir pasta |
-| `s` / `S` | Alternar / inverter ordenação |
-| `+` / `-` | Aumentar / diminuir zoom |
-| `0` / `1` | Ajustar à janela / tamanho real |
-| `r` | Girar 90° |
-| `f` | Tela cheia |
-| `b` | Mostrar/ocultar a lista |
-| `y` / `Y` | Copiar caminho / copiar imagem |
-| `dd` | Mover para a lixeira |
-| `q` | Sair |
+| Tecla      | Ação                            |
+| ---------- | ------------------------------- |
+| `j` / `l`  | Próxima imagem                  |
+| `k` / `h`  | Imagem anterior                 |
+| `gg` / `G` | Primeira / última imagem        |
+| `/`        | Filtrar por nome                |
+| `o`        | Abrir pasta                     |
+| `s` / `S`  | Alternar / inverter ordenação   |
+| `+` / `-`  | Aumentar / diminuir zoom        |
+| `0` / `1`  | Ajustar à janela / tamanho real |
+| `r`        | Girar 90°                       |
+| `f`        | Tela cheia                      |
+| `b`        | Mostrar/ocultar a lista         |
+| `y` / `Y`  | Copiar caminho / copiar imagem  |
+| `dd`       | Mover para a lixeira            |
+| `q`        | Sair                            |
 
 ### Mouse
 
