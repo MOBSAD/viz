@@ -1,13 +1,19 @@
 import sys
 from pathlib import Path
 
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication
 
 from .janela import Janela
 
+ICONE = Path(__file__).with_name("viz.svg")
+
 
 def main():
     app = QApplication(sys.argv)
+    app.setApplicationName("viz")
+    app.setDesktopFileName("viz")
+    app.setWindowIcon(QIcon(str(ICONE)))
     janela = Janela()
 
     if len(sys.argv) > 1:

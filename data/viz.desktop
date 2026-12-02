@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=viz
+GenericName=Image Viewer
+GenericName[pt_BR]=Visualizador de imagens
+Comment=Lightweight image viewer
+Comment[pt_BR]=Visualizador de imagens leve
+Exec=viz %f
+Icon=viz
+Terminal=false
+Categories=Graphics;Viewer;
+Keywords=image;photo;viewer;imagem;foto;
+MimeType=image/png;image/jpeg;image/gif;image/webp;image/bmp;image/tiff;image/x-icon;image/vnd.microsoft.icon;
+StartupWMClass=viz

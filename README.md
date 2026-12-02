@@ -20,6 +20,7 @@ Ao abrir, você escolhe uma pasta e o programa mostra uma lista com miniaturas a
 - **Mover para a lixeira** (`Delete`) com confirmação, usando a lixeira do sistema, então dá para restaurar
 - **Arrastar e soltar** uma pasta ou imagem na janela para abri-la
 - **Atualização automática:** imagens adicionadas, apagadas ou renomeadas na pasta aberta aparecem na lista sem reabrir
+- **Integração com o desktop:** aparece no menu de aplicativos e em "Abrir com", e pode ser o visualizador padrão de imagens
 - **Zoom** com a roda do mouse ou teclado, e arrastar para mover a imagem
 - **Ajustar à janela** ou **tamanho real**, com alternância por duplo clique
 - **Girar** em passos de 90°
@@ -49,6 +50,18 @@ uv run viz
 ```
 
 > No Arch, se o Qt reclamar do plugin `xcb`, instale `xcb-util-cursor`.
+
+### Atalho no menu de aplicativos
+
+Para o viz aparecer no menu de aplicativos e em "Abrir com" no gerenciador de arquivos, rode dentro da pasta do projeto, depois de instalar:
+
+```bash
+bash data/install-desktop.sh            # instala o atalho e o ícone
+bash data/install-desktop.sh --padrao   # também define como visualizador padrão de imagens
+bash data/install-desktop.sh --remover  # remove o atalho e o ícone
+```
+
+Tudo é instalado só para o seu usuário, em `~/.local/share`.
 
 ## Uso
 
@@ -132,6 +145,8 @@ src/viz/__init__.py   # expõe main()
 src/viz/app.py        # argumentos e inicialização
 src/viz/janela.py     # janela, menus, barra, lista, filtro, ordenação e atalhos
 src/viz/visor.py      # área da imagem (zoom, rotação, animações)
+src/viz/viz.svg       # ícone
+data/                 # atalho .desktop e script de instalação
 pyproject.toml        # dependências e comando `viz`
 ```
 
