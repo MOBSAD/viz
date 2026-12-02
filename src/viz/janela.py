@@ -33,7 +33,6 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
-
 from send2trash import send2trash
 
 from .visor import VisorImagem
@@ -120,8 +119,7 @@ class Janela(QMainWindow):
         self.seletor_ordem.addItems([o.capitalize() for o in ORDENS])
         self.seletor_ordem.setCurrentIndex(ORDENS.index(self.ordem))
         self.seletor_ordem.setToolTip("Ordenar por")
-        self.seletor_ordem.activated.connect(
-            lambda i: self.definir_ordem(ORDENS[i]))
+        self.seletor_ordem.activated.connect(lambda i: self.definir_ordem(ORDENS[i]))
 
         self.botao_inverter = QToolButton()
         self.botao_inverter.setToolTip("Inverter a ordem")
@@ -175,8 +173,7 @@ class Janela(QMainWindow):
         self.timer_atualizar.setSingleShot(True)
         self.timer_atualizar.setInterval(400)
         self.timer_atualizar.timeout.connect(self.atualizar_pasta)
-        self.vigia.directoryChanged.connect(
-            lambda _: self.timer_atualizar.start())
+        self.vigia.directoryChanged.connect(lambda _: self.timer_atualizar.start())
 
         self._criar_acoes()
         self._criar_menus()
@@ -219,68 +216,100 @@ class Janela(QMainWindow):
     def _criar_acoes(self):
         SP = QStyle.StandardPixmap
         self.a_abrir = self._acao(
-            "Abrir pasta…", self.escolher_pasta, ["Ctrl+O"],
-            "document-open", SP.SP_DirOpenIcon)
-        self.a_sair = self._acao(
-            "Sair", self.close, ["Ctrl+Q"], "application-exit")
+            "Abrir pasta…",
+            self.escolher_pasta,
+            ["Ctrl+O"],
+            "document-open",
+            SP.SP_DirOpenIcon,
+        )
+        self.a_sair = self._acao("Sair", self.close, ["Ctrl+Q"], "application-exit")
 
         self.a_copiar_imagem = self._acao(
-            "Copiar imagem", self.copiar_imagem, ["Ctrl+C"], "edit-copy")
+            "Copiar imagem", self.copiar_imagem, ["Ctrl+C"], "edit-copy"
+        )
         self.a_copiar_caminho = self._acao(
-            "Copiar caminho do arquivo", self.copiar_caminho,
-            ["Ctrl+Shift+C"], "edit-copy")
+            "Copiar caminho do arquivo",
+            self.copiar_caminho,
+            ["Ctrl+Shift+C"],
+            "edit-copy",
+        )
         self.a_filtrar = self._acao(
-            "Filtrar por nome", self.focar_filtro, ["Ctrl+F"], "edit-find")
+            "Filtrar por nome", self.focar_filtro, ["Ctrl+F"], "edit-find"
+        )
 
         self.a_lixeira = self._acao(
-            "Mover para a lixeira", self.mover_para_lixeira, ["Delete"],
-            "edit-delete", SP.SP_TrashIcon)
+            "Mover para a lixeira",
+            self.mover_para_lixeira,
+            ["Delete"],
+            "edit-delete",
+            SP.SP_TrashIcon,
+        )
 
         self.a_anterior = self._acao(
-            "Imagem anterior", lambda: self.mover(-1), ["Left"],
-            "go-previous", SP.SP_ArrowLeft)
+            "Imagem anterior",
+            lambda: self.mover(-1),
+            ["Left"],
+            "go-previous",
+            SP.SP_ArrowLeft,
+        )
         self.a_proxima = self._acao(
-            "Próxima imagem", lambda: self.mover(1), ["Right"],
-            "go-next", SP.SP_ArrowRight)
+            "Próxima imagem",
+            lambda: self.mover(1),
+            ["Right"],
+            "go-next",
+            SP.SP_ArrowRight,
+        )
         self.a_primeira = self._acao(
-            "Primeira imagem", self.primeira, ["Home"], "go-first")
-        self.a_ultima = self._acao(
-            "Última imagem", self.ultima, ["End"], "go-last")
+            "Primeira imagem", self.primeira, ["Home"], "go-first"
+        )
+        self.a_ultima = self._acao("Última imagem", self.ultima, ["End"], "go-last")
 
         self.a_zoom_mais = self._acao(
-            "Aumentar zoom", lambda: self.visor.zoom(1.25),
-            ["Ctrl++", "Ctrl+="], "zoom-in")
+            "Aumentar zoom",
+            lambda: self.visor.zoom(1.25),
+            ["Ctrl++", "Ctrl+="],
+            "zoom-in",
+        )
         self.a_zoom_menos = self._acao(
-            "Diminuir zoom", lambda: self.visor.zoom(0.8),
-            ["Ctrl+-"], "zoom-out")
+            "Diminuir zoom", lambda: self.visor.zoom(0.8), ["Ctrl+-"], "zoom-out"
+        )
         self.a_ajustar = self._acao(
-            "Ajustar à janela", self.visor.ajustar, ["Ctrl+0"],
-            "zoom-fit-best")
+            "Ajustar à janela", self.visor.ajustar, ["Ctrl+0"], "zoom-fit-best"
+        )
         self.a_real = self._acao(
-            "Tamanho real (100%)", self.visor.tamanho_real, ["Ctrl+1"],
-            "zoom-original")
+            "Tamanho real (100%)", self.visor.tamanho_real, ["Ctrl+1"], "zoom-original"
+        )
         self.a_girar = self._acao(
-            "Girar 90°", self.visor.girar, ["Ctrl+R"], "object-rotate-right")
+            "Girar 90°", self.visor.girar, ["Ctrl+R"], "object-rotate-right"
+        )
         self.a_animacao = self._acao(
-            "Pausar/reproduzir animação", self.visor.alternar_animacao,
-            ["Space"], "media-playback-pause")
+            "Pausar/reproduzir animação",
+            self.visor.alternar_animacao,
+            ["Space"],
+            "media-playback-pause",
+        )
         self.a_lista = self._acao(
-            "Mostrar lista de imagens", self.painel.setVisible, ["Ctrl+B"],
-            checkable=True)
+            "Mostrar lista de imagens",
+            self.painel.setVisible,
+            ["Ctrl+B"],
+            checkable=True,
+        )
         self.a_lista.setChecked(True)
         self.a_tela_cheia = self._acao(
-            "Tela cheia", self.alternar_tela_cheia, ["F11"], "view-fullscreen")
+            "Tela cheia", self.alternar_tela_cheia, ["F11"], "view-fullscreen"
+        )
 
         self.a_inverter = self._acao(
-            "Ordem inversa", self.inverter_ordem, checkable=True)
+            "Ordem inversa", self.inverter_ordem, checkable=True
+        )
         self.a_inverter.setChecked(self.invertido)
 
         self.a_atalhos = self._acao(
-            "Atalhos de teclado", self.mostrar_atalhos, ["F1"],
-            "help-contents")
+            "Atalhos de teclado", self.mostrar_atalhos, ["F1"], "help-contents"
+        )
         self.a_vi = self._acao(
-            "Atalhos estilo vi (j/k/h/l…)", self.definir_modo_vi,
-            checkable=True)
+            "Atalhos estilo vi (j/k/h/l…)", self.definir_modo_vi, checkable=True
+        )
         self.a_vi.setChecked(self.modo_vi)
 
         QShortcut(QKeySequence("Escape"), self).activated.connect(self.escape)
@@ -363,8 +392,7 @@ class Janela(QMainWindow):
 
         botao = self.barra.widgetForAction(self.a_abrir)
         if isinstance(botao, QToolButton):
-            botao.setToolButtonStyle(
-                Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+            botao.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
 
     def _criar_atalhos_vi(self):
         mapa = {
@@ -479,8 +507,7 @@ class Janela(QMainWindow):
                 self.abrir_pasta(alvo.parent, selecionar=alvo)
                 break
         else:
-            self.statusBar().showMessage(
-                "Solte uma pasta ou uma imagem aqui", 4000)
+            self.statusBar().showMessage("Solte uma pasta ou uma imagem aqui", 4000)
         evento.acceptProposedAction()
 
     # ---------- atualização automática ----------
@@ -515,7 +542,8 @@ class Janela(QMainWindow):
         if texto:
             self.filtro.setText(texto)
         self.statusBar().showMessage(
-            f"Pasta atualizada: {self.lista.count()} imagens", 4000)
+            f"Pasta atualizada: {self.lista.count()} imagens", 4000
+        )
 
     # ---------- lixeira ----------
     def mover_para_lixeira(self):
@@ -525,7 +553,7 @@ class Janela(QMainWindow):
         resposta = QMessageBox.question(
             self,
             "Mover para a lixeira",
-            f"Mover \"{caminho.name}\" para a lixeira?",
+            f'Mover "{caminho.name}" para a lixeira?',
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.Yes,
         )
@@ -535,7 +563,8 @@ class Janela(QMainWindow):
             send2trash(str(caminho))
         except Exception as erro:
             QMessageBox.warning(
-                self, "Erro", f"Não foi possível mover para a lixeira:\n{erro}")
+                self, "Erro", f"Não foi possível mover para a lixeira:\n{erro}"
+            )
             return
 
         linha = self.lista.currentRow()
@@ -544,8 +573,7 @@ class Janela(QMainWindow):
         if restantes:
             seguintes = [i for i in restantes if i >= linha]
             self.lista.setCurrentRow(seguintes[0] if seguintes else restantes[-1])
-        self.statusBar().showMessage(
-            f"Movido para a lixeira: {caminho.name}", 4000)
+        self.statusBar().showMessage(f"Movido para a lixeira: {caminho.name}", 4000)
 
     # ---------- navegação ----------
     def _visiveis(self):
@@ -558,8 +586,7 @@ class Janela(QMainWindow):
         if not linhas:
             return
         atual = self.lista.currentRow()
-        pos = linhas.index(
-            atual) if atual in linhas else (-1 if delta > 0 else 0)
+        pos = linhas.index(atual) if atual in linhas else (-1 if delta > 0 else 0)
         self.lista.setCurrentRow(linhas[(pos + delta) % len(linhas)])
 
     def primeira(self):
@@ -647,8 +674,7 @@ class Janela(QMainWindow):
                 reverse=self.invertido,
             )
         except OSError as erro:
-            QMessageBox.warning(
-                self, "Erro", f"Não foi possível ler a pasta:\n{erro}")
+            QMessageBox.warning(self, "Erro", f"Não foi possível ler a pasta:\n{erro}")
             return False
 
         self.pasta = pasta
