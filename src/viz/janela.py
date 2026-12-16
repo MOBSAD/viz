@@ -4,6 +4,7 @@ from PySide6.QtCore import (
     QFileSystemWatcher,
     QSettings,
     QSize,
+    QSizeF,
     QStandardPaths,
     Qt,
     QTimer,
@@ -22,11 +23,13 @@ from PySide6.QtWidgets import (
     QComboBox,
     QFileDialog,
     QHBoxLayout,
+    QLabel,
     QLineEdit,
     QListWidget,
     QListWidgetItem,
     QMainWindow,
     QMessageBox,
+    QSlider,
     QSplitter,
     QStyle,
     QToolButton,
@@ -35,7 +38,7 @@ from PySide6.QtWidgets import (
 )
 from send2trash import send2trash
 
-from .visor import VisorImagem
+from .visor import EXTENSOES_VIDEO, VisorImagem
 
 TAMANHO_MINIATURA = 64
 ORDENS = ("nome", "data", "tamanho")
@@ -51,7 +54,9 @@ TEXTO_ATALHOS = """
 <tr><td><b>Ctrl+0</b></td><td>Ajustar à janela</td></tr>
 <tr><td><b>Ctrl+1</b></td><td>Tamanho real</td></tr>
 <tr><td><b>Ctrl+R</b></td><td>Girar 90°</td></tr>
-<tr><td><b>Espaço</b></td><td>Pausar/reproduzir animação</td></tr>
+<tr><td><b>Espaço</b></td><td>Pausar/reproduzir vídeo ou animação</td></tr>
+<tr><td><b>Shift+← / →</b></td><td>Voltar / avançar 5 s no vídeo</td></tr>
+<tr><td><b>M</b></td><td>Ligar/desligar o som</td></tr>
 <tr><td><b>Ctrl+B</b></td><td>Mostrar/ocultar a lista</td></tr>
 <tr><td><b>F11</b></td><td>Tela cheia (Esc sai)</td></tr>
 <tr><td><b>Ctrl+C</b></td><td>Copiar imagem</td></tr>
@@ -74,6 +79,14 @@ TEXTO_ATALHOS = """
 <tr><td><b>q</b></td><td>Sair</td></tr>
 </table>
 """
+
+
+def tempo_humano(ms: int) -> str:
+    minutos, segundos = divmod(ms // 1000, 60)
+    horas, minutos = divmod(minutos, 60)
+    if horas:
+        return f"{horas}:{minutos:02d}:{segundos:02d}"
+    return f"{minutos}:{segundos:02d}"
 
 
 def tamanho_humano(n: float) -> str:
@@ -102,7 +115,7 @@ class Janela(QMainWindow):
         self.extensoes = {
             "." + bytes(f).decode().lower()
             for f in QImageReader.supportedImageFormats()
-        }
+        } | EXTENSOES_VIDEO
 
         self.filtro = QLineEdit()
         self.filtro.setPlaceholderText("Filtrar por nome  (Ctrl+F)")
@@ -138,6 +151,7 @@ class Janela(QMainWindow):
         layout.addWidget(self.lista)
 
         self.visor = VisorImagem()
+        self.visor.mudo = self.config.value("mudo", False, type=bool)
 
         divisor = QSplitter()
         divisor.addWidget(self.painel)
@@ -155,6 +169,9 @@ class Janela(QMainWindow):
         self.visor.animacao_mudou.connect(self.ao_animacao_mudou)
 
         self.statusBar().addPermanentWidget(self.botao_animacao)
+        self._criar_controles_video()
+        self.visor.video_carregado.connect(self.ao_carregar_video)
+        self.visor.video_falhou.connect(self.ao_falhar_video)
 
         # só a janela aceita soltar arquivos; os filhos repassam o evento
         for widget in (
@@ -181,9 +198,86 @@ class Janela(QMainWindow):
         self._criar_atalhos_vi()
 
     def closeEvent(self, evento):
+        self.visor.limpar()  # para o vídeo antes de destruir a janela
         if not self.isFullScreen():
             self.config.setValue("geometria", self.saveGeometry())
         super().closeEvent(evento)
+
+    # ---------- vídeo ----------
+    def _criar_controles_video(self):
+        self.controles_video = QWidget()
+        layout = QHBoxLayout(self.controles_video)
+        layout.setContentsMargins(0, 0, 0, 0)
+
+        self.posicao = QSlider(Qt.Orientation.Horizontal)
+        self.posicao.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.posicao.setFixedWidth(220)
+        self.posicao.actionTriggered.connect(self.ao_buscar)
+
+        self.rotulo_tempo = QLabel()
+        self.botao_mudo = QToolButton()
+        self.botao_mudo.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.botao_mudo.setToolTip("Ligar/desligar o som  (M)")
+        self.botao_mudo.clicked.connect(self.alternar_mudo)
+        self._atualizar_botao_mudo()
+
+        layout.addWidget(self.posicao)
+        layout.addWidget(self.rotulo_tempo)
+        layout.addWidget(self.botao_mudo)
+        self.controles_video.hide()
+        self.statusBar().addPermanentWidget(self.controles_video)
+
+    def _conectar_player(self):
+        """O player nasce no primeiro vídeo, então a ligação é feita depois."""
+        if getattr(self, "_player_conectado", False):
+            return
+        self.visor.player.positionChanged.connect(self.ao_posicao_mudar)
+        self.visor.player.durationChanged.connect(self.ao_duracao_mudar)
+        self._player_conectado = True
+
+    def ao_posicao_mudar(self, ms: int):
+        if not self.posicao.isSliderDown():
+            self.posicao.setValue(ms)
+        total = tempo_humano(self.posicao.maximum())
+        self.rotulo_tempo.setText(f"{tempo_humano(ms)} / {total}")
+
+    def ao_duracao_mudar(self, ms: int):
+        self.posicao.setRange(0, ms)
+        self.ao_posicao_mudar(self.visor.player.position())
+
+    def ao_buscar(self, _acao):
+        # sliderPosition já tem o novo valor quando actionTriggered é emitido
+        if self.visor.video_ativo:
+            self.visor.player.setPosition(self.posicao.sliderPosition())
+
+    def alternar_mudo(self):
+        self.config.setValue("mudo", self.visor.alternar_mudo())
+        self._atualizar_botao_mudo()
+
+    def _atualizar_botao_mudo(self):
+        self.botao_mudo.setText("🔇" if self.visor.mudo else "🔊")
+
+    def ao_carregar_video(self, tamanho: QSizeF):
+        caminho = self._caminho_atual()
+        if caminho is not None:
+            self._mostrar_status(caminho, tamanho.toSize())
+
+    def ao_falhar_video(self, mensagem: str):
+        caminho = self._caminho_atual()
+        if caminho is not None:
+            self.statusBar().showMessage(
+                f"Não foi possível abrir {caminho.name}: {mensagem}"
+            )
+
+    def _mostrar_status(self, caminho: Path, tamanho: QSize):
+        partes = [
+            f"{self.lista.currentRow() + 1}/{self.lista.count()}",
+            caminho.name,
+        ]
+        if not tamanho.isEmpty():
+            partes.append(f"{tamanho.width()}×{tamanho.height()}")
+        partes.append(tamanho_humano(caminho.stat().st_size))
+        self.statusBar().showMessage(" · ".join(partes))
 
     # ---------- ações, menus e barra ----------
     def _acao(
@@ -283,11 +377,18 @@ class Janela(QMainWindow):
             "Girar 90°", self.visor.girar, ["Ctrl+R"], "object-rotate-right"
         )
         self.a_animacao = self._acao(
-            "Pausar/reproduzir animação",
+            "Pausar/reproduzir",
             self.visor.alternar_animacao,
             ["Space"],
             "media-playback-pause",
         )
+        self.a_voltar_5s = self._acao(
+            "Voltar 5 s", lambda: self.visor.avancar(-5000), ["Shift+Left"]
+        )
+        self.a_avancar_5s = self._acao(
+            "Avançar 5 s", lambda: self.visor.avancar(5000), ["Shift+Right"]
+        )
+        self.a_mudo = self._acao("Ligar/desligar som", self.alternar_mudo, ["M"])
         self.a_lista = self._acao(
             "Mostrar lista de imagens",
             self.painel.setVisible,
@@ -345,6 +446,9 @@ class Janela(QMainWindow):
         menu.addSeparator()
         menu.addAction(self.a_girar)
         menu.addAction(self.a_animacao)
+        menu.addAction(self.a_voltar_5s)
+        menu.addAction(self.a_avancar_5s)
+        menu.addAction(self.a_mudo)
         menu.addSeparator()
         menu.addAction(self.a_lista)
         menu.addAction(self.a_tela_cheia)
@@ -467,6 +571,10 @@ class Janela(QMainWindow):
 
     def ao_animacao_mudou(self, animado: bool, pausado: bool):
         self.botao_animacao.setVisible(animado)
+        video = self.visor.video_ativo
+        if video:
+            self._conectar_player()
+        self.controles_video.setVisible(video)
         self.botao_animacao.setText("▶ Reproduzir" if pausado else "⏸ Pausar")
 
     # ---------- copiar ----------
@@ -484,7 +592,7 @@ class Janela(QMainWindow):
         self.statusBar().showMessage(f"Caminho copiado: {caminho}", 4000)
 
     def copiar_imagem(self):
-        pixmap = self.visor.item.pixmap()
+        pixmap = self.visor.quadro_atual()
         if pixmap.isNull():
             return
         QApplication.clipboard().setPixmap(pixmap)
@@ -507,7 +615,7 @@ class Janela(QMainWindow):
                 self.abrir_pasta(alvo.parent, selecionar=alvo)
                 break
         else:
-            self.statusBar().showMessage("Solte uma pasta ou uma imagem aqui", 4000)
+            self.statusBar().showMessage("Solte uma pasta, imagem ou vídeo aqui", 4000)
         evento.acceptProposedAction()
 
     # ---------- atualização automática ----------
@@ -542,7 +650,7 @@ class Janela(QMainWindow):
         if texto:
             self.filtro.setText(texto)
         self.statusBar().showMessage(
-            f"Pasta atualizada: {self.lista.count()} imagens", 4000
+            f"Pasta atualizada: {self.lista.count()} arquivos", 4000
         )
 
     # ---------- lixeira ----------
@@ -656,7 +764,7 @@ class Janela(QMainWindow):
             )
         )
         escolhida = QFileDialog.getExistingDirectory(
-            self, "Escolha a pasta com as imagens", inicio
+            self, "Escolha a pasta com imagens ou vídeos", inicio
         )
         if not escolhida:
             return False
@@ -692,7 +800,7 @@ class Janela(QMainWindow):
         if not imagens:
             self.visor.limpar()
             self.statusBar().showMessage(
-                "Nenhuma imagem nesta pasta (Ctrl+O para escolher outra)"
+                "Nenhuma imagem ou vídeo nesta pasta (Ctrl+O para escolher outra)"
             )
             return True
 
@@ -715,7 +823,18 @@ class Janela(QMainWindow):
         if geracao != self.geracao or i >= self.lista.count():
             return
         item = self.lista.item(i)
-        leitor = QImageReader(item.data(Qt.ItemDataRole.UserRole))
+        caminho = Path(item.data(Qt.ItemDataRole.UserRole))
+        if caminho.suffix.lower() in EXTENSOES_VIDEO:
+            # ícone genérico: decodificar um quadro de cada vídeo pesaria demais
+            item.setIcon(
+                QIcon.fromTheme(
+                    "video-x-generic",
+                    self.style().standardIcon(QStyle.StandardPixmap.SP_MediaPlay),
+                )
+            )
+            QTimer.singleShot(0, lambda: self._miniaturas(i + 1, geracao))
+            return
+        leitor = QImageReader(str(caminho))
         leitor.setAutoTransform(True)
         tam = leitor.size()
         if tam.isValid():
@@ -737,13 +856,9 @@ class Janela(QMainWindow):
         caminho = Path(atual.data(Qt.ItemDataRole.UserRole))
         tamanho = self.visor.mostrar(caminho)
         if tamanho is None:
-            msg = f"Não foi possível abrir {caminho.name}"
+            self.statusBar().showMessage(f"Não foi possível abrir {caminho.name}")
         else:
-            pos = self.lista.row(atual) + 1
-            total = self.lista.count()
-            msg = (
-                f"{pos}/{total} · {caminho.name} · "
-                f"{tamanho.width()}×{tamanho.height()} · "
-                f"{tamanho_humano(caminho.stat().st_size)}"
+            # no vídeo o tamanho ainda está vazio e chega depois pelo sinal
+            self._mostrar_status(
+                caminho, QSize() if self.visor.video_ativo else tamanho
             )
-        self.statusBar().showMessage(msg)
