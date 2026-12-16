@@ -6,9 +6,9 @@
   <img src="docs/screenshot.png" alt="Captura de tela do viz" width="800">
 </p>
 
-Visualizador de imagens leve para Linux, feito com **Python** e **PySide6 (Qt)**.
+Visualizador de imagens e vídeos leve para Linux, feito com **Python** e **PySide6 (Qt)**.
 
-Ao abrir, você escolhe uma pasta e o programa mostra uma lista com miniaturas ao lado da imagem selecionada. Tudo pode ser feito pelos **menus**, pela **barra de ferramentas** e pelo mouse, com atalhos de teclado comuns. Quem preferir pode ativar o **modo vi** (`j`/`k`, `gg`, `/`...) em _Ajuda → Atalhos estilo vi_.
+Ao abrir, você escolhe uma pasta e o programa mostra uma lista com miniaturas ao lado da imagem ou do vídeo selecionado. Tudo pode ser feito pelos **menus**, pela **barra de ferramentas** e pelo mouse, com atalhos de teclado comuns. Quem preferir pode ativar o **modo vi** (`j`/`k`, `gg`, `/`...) em _Ajuda → Atalhos estilo vi_.
 
 ## Funcionalidades
 
@@ -17,13 +17,15 @@ Ao abrir, você escolhe uma pasta e o programa mostra uma lista com miniaturas a
 - **Lista lateral com miniaturas**, carregadas aos poucos para não travar em pastas grandes
 - **Filtro por nome** em tempo real
 - **Ordenação** por nome, data ou tamanho, com caixa de seleção e botão de inverter na lista (ou menu _Ordenar_), lembrada entre sessões
+- **Vídeos** (MP4, MKV, WebM, MOV, AVI, M4V) que tocam sozinhos e em loop, como os GIFs
+- **Controles de vídeo** na barra de status: pausar, barra de posição, tempo e mudo (lembrado entre sessões)
 - **GIFs animados** com botão de pausar/reproduzir na barra de status
-- **Copiar imagem** ou **caminho do arquivo** para a área de transferência
+- **Copiar imagem** (ou o quadro atual do vídeo) ou **caminho do arquivo** para a área de transferência
 - **Mover para a lixeira** (`Delete`) com confirmação, usando a lixeira do sistema, então dá para restaurar
-- **Arrastar e soltar** uma pasta ou imagem na janela para abri-la
-- **Atualização automática:** imagens adicionadas, apagadas ou renomeadas na pasta aberta aparecem na lista sem reabrir
+- **Arrastar e soltar** uma pasta, imagem ou vídeo na janela para abri-la
+- **Atualização automática:** arquivos adicionados, apagados ou renomeados na pasta aberta são atualizados na lista sem reabrir
 - **Integração com o desktop:** aparece no menu de aplicativos e em "Abrir com", e pode ser o visualizador padrão de imagens
-- **Zoom** com a roda do mouse ou teclado, e arrastar para mover a imagem
+- **Zoom** com a roda do mouse ou teclado, e arrastar para mover (imagens e vídeos)
 - **Ajustar à janela** ou **tamanho real**, com alternância por duplo clique
 - **Girar** em passos de 90°
 - **Tela cheia** com a interface oculta
@@ -51,6 +53,8 @@ Para só testar sem instalar:
 uv run viz
 ```
 
+> Os vídeos usam o `QtMultimedia`, que vem no pacote `pyside6-addons` (o `uv` baixa sozinho; é um download grande).
+
 > No Arch, se o Qt reclamar do plugin `xcb`, instale `xcb-util-cursor`.
 
 ### Atalho no menu de aplicativos
@@ -71,6 +75,7 @@ Tudo é instalado só para o seu usuário, em `~/.local/share`.
 viz                  # abre o seletor de pasta
 viz ~/Imagens        # abre uma pasta
 viz ~/Imagens/a.png  # abre a pasta com a.png já selecionada
+viz ~/Videos/b.mp4   # abre a pasta com b.mp4 já tocando
 ```
 
 ## Atalhos
@@ -82,14 +87,16 @@ Todos os atalhos também aparecem em _Ajuda → Atalhos de teclado_ (`F1`).
 | Tecla               | Ação                                                   |
 | ------------------- | ------------------------------------------------------ |
 | `Ctrl+O`            | Abrir pasta                                            |
-| `←` / `→`           | Imagem anterior / próxima                              |
-| `Home` / `End`      | Primeira / última imagem                               |
+| `←` / `→` | Arquivo anterior / próximo |
+| `Home` / `End` | Primeiro / último arquivo |
 | `Ctrl+F`            | Filtrar por nome (`Enter` ou `Esc` volta para a lista) |
 | `Ctrl++` / `Ctrl+-` | Aumentar / diminuir zoom                               |
 | `Ctrl+0`            | Ajustar à janela                                       |
 | `Ctrl+1`            | Tamanho real (100%)                                    |
 | `Ctrl+R`            | Girar 90°                                              |
-| `Espaço`            | Pausar/reproduzir animação (GIF)                       |
+| `Espaço` | Pausar/reproduzir vídeo ou GIF |
+| `Shift+←` / `Shift+→` | Voltar / avançar 5 s no vídeo |
+| `M` | Ligar/desligar o som |
 | `Ctrl+B`            | Mostrar/ocultar a lista                                |
 | `F11`               | Tela cheia (`Esc` sai)                                 |
 | `Ctrl+C`            | Copiar imagem                                          |
@@ -104,9 +111,9 @@ Ative em _Ajuda → Atalhos estilo vi_. A escolha fica salva.
 
 | Tecla      | Ação                            |
 | ---------- | ------------------------------- |
-| `j` / `l`  | Próxima imagem                  |
-| `k` / `h`  | Imagem anterior                 |
-| `gg` / `G` | Primeira / última imagem        |
+| `j` / `l` | Próximo arquivo |
+| `k` / `h` | Arquivo anterior |
+| `gg` / `G` | Primeiro / último arquivo |
 | `/`        | Filtrar por nome                |
 | `o`        | Abrir pasta                     |
 | `s` / `S`  | Alternar / inverter ordenação   |
@@ -122,7 +129,7 @@ Ative em _Ajuda → Atalhos estilo vi_. A escolha fica salva.
 ### Mouse
 
 - **Roda:** zoom
-- **Arrastar:** mover a imagem
+- **Arrastar:** mover a imagem ou o vídeo
 - **Duplo clique:** alterna entre ajustar à janela e tamanho real
 
 ## Desenvolvimento
@@ -146,7 +153,7 @@ Estrutura:
 src/viz/__init__.py   # expõe main()
 src/viz/app.py        # argumentos e inicialização
 src/viz/janela.py     # janela, menus, barra, lista, filtro, ordenação e atalhos
-src/viz/visor.py      # área da imagem (zoom, rotação, animações)
+src/viz/visor.py      # área de exibição (zoom, rotação, animações e vídeos)
 src/viz/viz.svg       # ícone
 data/                 # atalho .desktop e script de instalação
 pyproject.toml        # dependências e comando `viz`
@@ -155,7 +162,9 @@ pyproject.toml        # dependências e comando `viz`
 ## Limitações e ideias futuras
 
 - Busca apenas na pasta escolhida, sem subpastas
-- Ideias: apresentação de slides, modo grade, tema claro
+- Vídeos aparecem na lista com um ícone genérico, sem miniatura
+- O atalho `.desktop` ainda registra só formatos de imagem em "Abrir com"
+- Ideias: controle de volume, miniaturas de vídeo, apresentação de slides, modo grade, tema claro
 
 ## Licença
 
